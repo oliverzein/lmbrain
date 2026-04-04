@@ -11,8 +11,10 @@ Usage:
 """
 
 import argparse
+import re
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from patchright.sync_api import sync_playwright
@@ -57,10 +59,15 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
         print("  🌐 Opening notebook...")
         page.goto(notebook_url, wait_until="domcontentloaded")
 
-        # Verify we landed on NotebookLM (not Google login)
-        if "accounts.google.com" in page.url:
-            print("  ❌ Redirected to Google login — re-authenticate first:")
-            print("     python scripts/run.py auth_manager.py reauth")
+        # Wait for final URL to settle — catches JS-based auth redirects
+        try:
+            page.wait_for_url(re.compile(r"^https://notebooklm\.google\.com/"), timeout=10000)
+        except Exception:
+            if "accounts.google.com" in page.url:
+                print("  ❌ Redirected to Google login — re-authenticate first:")
+                print("     python scripts/run.py auth_manager.py reauth")
+            else:
+                print("  ❌ Notebook URL did not resolve in time")
             return False
 
         # Wait for notebook to fully load (chat input is a good proxy)
@@ -86,7 +93,6 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
 
     except Exception as e:
         print(f"  ❌ Unexpected error: {e}")
-        import traceback
         traceback.print_exc()
         return False
 
