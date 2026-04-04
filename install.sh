@@ -3,6 +3,8 @@ set -eu
 
 NOTEBOOKLM_SCRIPTS="$HOME/.claude/skills/notebooklm/scripts"
 SKILL_DEST="$HOME/.claude/skills/lmbrain"
+WRAP_DEST="$HOME/.claude/skills/wrap-session"
+RECALL_DEST="$HOME/.claude/skills/recall-session"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "🔧 Installing LMBrain skill..."
@@ -34,5 +36,14 @@ echo "📋 Deploying skill → $SKILL_DEST/"
 mkdir -p "$SKILL_DEST"
 cp "$SCRIPT_DIR/SKILL.md" "$SKILL_DEST/SKILL.md"
 
+# Deploy /wrap-session and /recall-session as standalone skills
+echo "📋 Deploying /wrap-session → $WRAP_DEST/"
+mkdir -p "$WRAP_DEST"
+cp "$SCRIPT_DIR/skills/wrap-session/SKILL.md" "$WRAP_DEST/SKILL.md"
+
+echo "📋 Deploying /recall-session → $RECALL_DEST/"
+mkdir -p "$RECALL_DEST"
+cp "$SCRIPT_DIR/skills/recall-session/SKILL.md" "$RECALL_DEST/SKILL.md"
+
 echo "✅ LMBrain skill installed!"
-echo "   Run /wrap-session or /recall-session in any Claude Code session."
+echo "   Use /wrap-session and /recall-session directly in any Claude Code session."
