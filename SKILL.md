@@ -24,10 +24,11 @@ The `notebooklm` skill must be installed and `upload_source.py` must exist:
 
 If missing, tell the user: "Run `./install.sh` from the LM-Brain project directory first."
 
-The `lmbrain` notebook must be registered in the notebooklm library. If not:
+The `lmbrain` notebook must be registered in the notebooklm library. Check with:
 ```bash
 python ~/.claude/skills/notebooklm/scripts/run.py notebook_manager.py list
 ```
+If `lmbrain` does not appear in the list, tell the user: "Run `/notebooklm` to register your LMBrain notebook first."
 
 ---
 
@@ -75,6 +76,7 @@ Replace `{YYYY-MM-DD}` with today's date.
 **Step 3: Upload to LMBrain**
 
 ```bash
+# Replace {project} with CWD basename and {YYYY-MM-DD} with today's date before running
 python ~/.claude/skills/notebooklm/scripts/run.py upload_source.py \
   --file /tmp/lmbrain-{project}-{YYYY-MM-DD}.md \
   --notebook-id lmbrain
@@ -104,6 +106,7 @@ Use the CWD basename as the project name.
 **Step 2: Query LMBrain**
 
 ```bash
+# Replace {project} with CWD basename before running
 python ~/.claude/skills/notebooklm/scripts/run.py ask_question.py \
   --question "What is the current architecture, status, next steps, and any open problems for the {project} project? Please be specific and cite the most recent session entries." \
   --notebook-id lmbrain
@@ -111,7 +114,7 @@ python ~/.claude/skills/notebooklm/scripts/run.py ask_question.py \
 
 **Step 3: Present context**
 
-Display the answer as structured project context. If the notebook returns "no sources" or an empty answer, tell the user:
+Display the answer as structured project context. If `ask_question.py` exits with a non-zero code, prints "Failed to get answer", or returns fewer than 20 words of actual content, treat it as an empty answer and tell the user:
 > "LMBrain has no sessions stored for this project yet. Run `/wrap-session` at the end of a session to start building your project memory."
 
 ---
