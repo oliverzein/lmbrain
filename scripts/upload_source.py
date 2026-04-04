@@ -111,178 +111,57 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
 
 def _paste_text_source(page, title: str, content: str) -> bool:
     """
-    Perform the "Add source → Paste text" flow in the NotebookLM UI.
+    Perform the "Copied text" upload flow in the NotebookLM UI.
+    Selectors verified against live UI on 2026-04-04.
     Returns True if the source was added successfully.
     """
-    # Step 1: Click "Add source" button
-    print("  🖱️  Clicking 'Add source'...")
-    add_source_selectors = [
-        'button[aria-label="Add source"]',
-        'button[aria-label="Quelle hinzufügen"]',   # German
-        'button.add-source-button',
-        '[data-testid="add-source-button"]',
-    ]
-    clicked = False
-    for selector in add_source_selectors:
-        try:
-            btn = page.wait_for_selector(selector, timeout=5000, state="visible")
-            if btn:
-                btn.click()
-                clicked = True
-                print(f"    ✓ Found button: {selector}")
-                break
-        except Exception:
-            continue
-
-    if not clicked:
-        # Fallback: look for any button containing "Add source" text
-        try:
-            btn = page.locator('button', has_text="Add source").first
-            btn.wait_for(timeout=3000, state="visible")
-            btn.click()
-            clicked = True
-            print("    ✓ Found button by text: 'Add source'")
-        except Exception:
-            pass
-
-    if not clicked:
-        print("  ❌ Could not find 'Add source' button")
+    # Step 1: Click the "Copied text" button
+    print("  🖱️  Clicking 'Copied text'...")
+    try:
+        btn = page.locator("button.drop-zone-icon-button", has_text="Copied text").first
+        btn.wait_for(timeout=8000, state="visible")
+        btn.click()
+        print("    ✓ Clicked 'Copied text'")
+    except Exception as e:
+        print(f"  ❌ Could not find 'Copied text' button: {e}")
         print("     Tip: run with --show-browser to inspect the UI")
         return False
 
     StealthUtils.random_delay(500, 1000)
 
-    # Step 2: Click "Paste text" option in the menu/dialog
-    print("  🖱️  Clicking 'Paste text'...")
-    paste_text_selectors = [
-        'button[aria-label="Paste text"]',
-        'button[aria-label="Text einfügen"]',        # German
-        '[data-testid="paste-text-option"]',
-        'mat-option[value="paste"]',
-    ]
-    clicked_paste = False
-    for selector in paste_text_selectors:
-        try:
-            opt = page.wait_for_selector(selector, timeout=5000, state="visible")
-            if opt:
-                opt.click()
-                clicked_paste = True
-                print(f"    ✓ Found option: {selector}")
-                break
-        except Exception:
-            continue
-
-    if not clicked_paste:
-        try:
-            opt = page.locator('button, mat-option, [role="menuitem"]', has_text="Paste text").first
-            opt.wait_for(timeout=3000, state="visible")
-            opt.click()
-            clicked_paste = True
-            print("    ✓ Found option by text: 'Paste text'")
-        except Exception:
-            pass
-
-    if not clicked_paste:
-        print("  ❌ Could not find 'Paste text' option")
-        print("     Tip: run with --show-browser to inspect the UI after clicking 'Add source'")
-        return False
-
-    StealthUtils.random_delay(500, 1000)
-
-    # Step 3: Enter title
+    # Step 2: Enter title
     print("  ✏️  Entering title...")
-    title_selectors = [
-        'input[aria-label="Source title"]',
-        'input[aria-label="Titel der Quelle"]',     # German
-        'input[placeholder*="title" i]',
-        'input[placeholder*="Titel" i]',
-        'input[name="title"]',
-        'mat-dialog-container input',
-    ]
-    title_entered = False
-    for selector in title_selectors:
-        try:
-            field = page.wait_for_selector(selector, timeout=5000, state="visible")
-            if field:
-                field.click()
-                field.fill(title)
-                title_entered = True
-                print(f"    ✓ Entered title in: {selector}")
-                break
-        except Exception:
-            continue
-
-    if not title_entered:
+    try:
+        title_field = page.wait_for_selector("input.title-input", timeout=5000, state="visible")
+        title_field.fill(title)
+        print(f"    ✓ Title entered")
+    except Exception:
         print("  ⚠️  Could not find title field — proceeding without title")
 
-    # Step 4: Enter content in the text area
+    # Step 3: Enter content
     print("  ✏️  Pasting content...")
-    content_selectors = [
-        'textarea[aria-label="Paste your text here"]',
-        'textarea[aria-label="Text hier einfügen"]',  # German
-        'textarea[placeholder*="paste" i]',
-        'textarea[placeholder*="text" i]',
-        'mat-dialog-container textarea',
-    ]
-    content_entered = False
-    for selector in content_selectors:
-        try:
-            area = page.wait_for_selector(selector, timeout=5000, state="visible")
-            if area:
-                area.click()
-                area.fill(content)
-                content_entered = True
-                print(f"    ✓ Pasted content into: {selector}")
-                break
-        except Exception:
-            continue
-
-    if not content_entered:
-        print("  ❌ Could not find content text area")
-        print("     Tip: run with --show-browser to inspect the paste dialog")
+    try:
+        content_area = page.wait_for_selector('textarea[aria-label="Pasted text"]', timeout=5000, state="visible")
+        content_area.fill(content)
+        print("    ✓ Content pasted")
+    except Exception as e:
+        print(f"  ❌ Could not find content textarea: {e}")
         return False
 
     StealthUtils.random_delay(300, 600)
 
-    # Step 5: Click "Insert" / "Add" / confirm button
-    print("  🖱️  Confirming upload...")
-    confirm_selectors = [
-        'button[aria-label="Insert"]',
-        'button[aria-label="Einfügen"]',             # German
-        'button[aria-label="Add"]',
-        'mat-dialog-container button[type="submit"]',
-        'mat-dialog-container button.primary',
-    ]
-    confirmed = False
-    for selector in confirm_selectors:
-        try:
-            btn = page.wait_for_selector(selector, timeout=5000, state="visible")
-            if btn and btn.is_enabled():
-                btn.click()
-                confirmed = True
-                print(f"    ✓ Clicked confirm: {selector}")
-                break
-        except Exception:
-            continue
-
-    if not confirmed:
-        for label in ["Insert", "Add", "Save", "Einfügen", "Hinzufügen", "Speichern"]:
-            try:
-                btn = page.locator('button', has_text=label).first
-                btn.wait_for(timeout=2000, state="visible")
-                if btn.is_enabled():
-                    btn.click()
-                    confirmed = True
-                    print(f"    ✓ Clicked button by text: '{label}'")
-                    break
-            except Exception:
-                continue
-
-    if not confirmed:
-        print("  ❌ Could not find confirm button")
+    # Step 4: Click "Insert" (appears after content is entered)
+    print("  🖱️  Clicking 'Insert'...")
+    try:
+        insert_btn = page.locator("button", has_text="Insert").first
+        insert_btn.wait_for(timeout=5000, state="visible")
+        insert_btn.click()
+        print("    ✓ Clicked 'Insert'")
+    except Exception as e:
+        print(f"  ❌ Could not find 'Insert' button: {e}")
         return False
 
-    # Step 6: Wait for source to appear in the sources panel
+    # Step 5: Wait for source to be indexed
     print("  ⏳ Waiting for source to be indexed...")
     time.sleep(4)
 
