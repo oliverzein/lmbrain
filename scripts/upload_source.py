@@ -204,7 +204,8 @@ def main():
             print(f"❌ File not found: {args.file}")
             return 1
         content = file_path.read_text(encoding="utf-8")
-        default_title = file_path.stem
+        first_line = content.strip().splitlines()[0] if content.strip() else ""
+        default_title = first_line.lstrip("#").strip()[:80] if first_line else file_path.stem
     else:
         content = args.text
         first_line = content.strip().splitlines()[0] if content.strip() else "Note"
