@@ -56,6 +56,7 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
         context = BrowserFactory.launch_persistent_context(playwright, headless=headless)
 
         page = context.new_page()
+        page.set_viewport_size({"width": 1600, "height": 900})
         print("  🌐 Opening notebook...")
         page.goto(notebook_url, wait_until="domcontentloaded")
 
@@ -115,7 +116,21 @@ def _paste_text_source(page, title: str, content: str) -> bool:
     Selectors verified against live UI on 2026-04-04.
     Returns True if the source was added successfully.
     """
-    # Step 1: Click the "Copied text" button
+    # Step 1: Click "Add source" to reveal the source type buttons
+    # (present in both empty and populated notebooks; reveals drop-zone buttons)
+    print("  🖱️  Clicking 'Add source'...")
+    try:
+        add_btn = page.wait_for_selector('button[aria-label="Add source"]', timeout=8000, state="visible")
+        add_btn.click()
+        print("    ✓ Clicked 'Add source'")
+    except Exception as e:
+        print(f"  ❌ Could not find 'Add source' button: {e}")
+        print("     Tip: run with --show-browser to inspect the UI")
+        return False
+
+    StealthUtils.random_delay(500, 1000)
+
+    # Step 2: Click the "Copied text" drop-zone button
     print("  🖱️  Clicking 'Copied text'...")
     try:
         btn = page.locator("button.drop-zone-icon-button", has_text="Copied text").first
@@ -129,7 +144,7 @@ def _paste_text_source(page, title: str, content: str) -> bool:
 
     StealthUtils.random_delay(500, 1000)
 
-    # Step 2: Enter title
+    # Step 3: Enter title
     print("  ✏️  Entering title...")
     try:
         title_field = page.wait_for_selector("input.title-input", timeout=5000, state="visible")
@@ -138,7 +153,7 @@ def _paste_text_source(page, title: str, content: str) -> bool:
     except Exception:
         print("  ⚠️  Could not find title field — proceeding without title")
 
-    # Step 3: Enter content
+    # Step 4: Enter content
     print("  ✏️  Pasting content...")
     try:
         content_area = page.wait_for_selector('textarea[aria-label="Pasted text"]', timeout=5000, state="visible")
@@ -150,7 +165,7 @@ def _paste_text_source(page, title: str, content: str) -> bool:
 
     StealthUtils.random_delay(300, 600)
 
-    # Step 4: Click "Insert" (appears after content is entered)
+    # Step 5: Click "Insert" (appears after content is entered)
     print("  🖱️  Clicking 'Insert'...")
     try:
         insert_btn = page.locator("button", has_text="Insert").first
@@ -161,7 +176,7 @@ def _paste_text_source(page, title: str, content: str) -> bool:
         print(f"  ❌ Could not find 'Insert' button: {e}")
         return False
 
-    # Step 5: Wait for source to be indexed
+    # Step 6: Wait for source to be indexed
     print("  ⏳ Waiting for source to be indexed...")
     time.sleep(4)
 
