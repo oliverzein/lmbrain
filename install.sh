@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -eu
 
 NOTEBOOKLM_SCRIPTS="$HOME/.claude/skills/notebooklm/scripts"
 SKILL_DEST="$HOME/.claude/skills/lmbrain"
@@ -10,7 +10,18 @@ echo "🔧 Installing LMBrain skill..."
 # Check notebooklm skill exists
 if [ ! -d "$NOTEBOOKLM_SCRIPTS" ]; then
   echo "❌ notebooklm skill not found at $NOTEBOOKLM_SCRIPTS"
-  echo "   Install it first: https://github.com/anthropics/claude-code"
+  echo "   Install the notebooklm skill via Claude Code plugins first."
+  exit 1
+fi
+
+if [ ! -f "$SCRIPT_DIR/scripts/upload_source.py" ]; then
+  echo "❌ scripts/upload_source.py not found in $SCRIPT_DIR"
+  echo "   Make sure you're running this from the LM-Brain project directory."
+  exit 1
+fi
+if [ ! -f "$SCRIPT_DIR/SKILL.md" ]; then
+  echo "❌ SKILL.md not found in $SCRIPT_DIR"
+  echo "   Make sure you're running this from the LM-Brain project directory."
   exit 1
 fi
 
