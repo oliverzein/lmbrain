@@ -26,15 +26,16 @@ from notebook_manager import NotebookLibrary
 from browser_utils import BrowserFactory, StealthUtils
 
 
-def upload_source(content: str, title: str, notebook_url: str, headless: bool = True) -> bool:
+def upload_source(content: str, title: str, notebook_url: str, headless: bool = True, file_path: str = None) -> bool:
     """
-    Upload text content as a new source to a NotebookLM notebook.
+    Upload text content OR a file to a NotebookLM notebook.
 
     Args:
-        content: Text content to upload
+        content: Text content to upload (used if file_path is None)
         title: Title for the source (shown in the sources panel)
         notebook_url: NotebookLM notebook URL
         headless: Run browser in headless mode
+        file_path: If set, upload this file instead of pasting text content
 
     Returns:
         True if upload succeeded, False otherwise
@@ -83,7 +84,10 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
                 return False
 
         # --- Upload flow ---
-        success = _paste_text_source(page, content)
+        if file_path:
+            success = _upload_file_source(page, file_path)
+        else:
+            success = _paste_text_source(page, content)
 
         if success:
             print(f"  ✅ Source '{title}' uploaded successfully!")
@@ -194,6 +198,89 @@ def _paste_text_source(page, content: str) -> bool:
     return True
 
 
+def _upload_file_source(page, file_path: str) -> bool:
+    """
+    Upload a file (PDF, doc, markdown, etc.) to NotebookLM via file input.
+    NotebookLM uses the filename as the source title.
+    Returns True if the file was uploaded successfully.
+    """
+    print(f"  📁 Preparing to upload file: {file_path}")
+
+    # Step 1: Click "Add source" to reveal the source type buttons
+    print("  🖱️  Clicking 'Add source'...")
+    try:
+        add_btn = page.wait_for_selector('button[aria-label="Add source"]', timeout=8000, state="visible")
+        add_btn.click()
+        print("    ✓ Clicked 'Add source'")
+    except Exception as e:
+        print(f"  ❌ Could not find 'Add source' button: {e}")
+        return False
+
+    StealthUtils.random_delay(500, 1000)
+
+    # Step 2: Look for file upload option — try multiple selector patterns
+    print("  🖱️  Looking for file upload option...")
+    file_input = None
+    for selector in [
+        'input[type="file"]',
+        'input[class*="file"]',
+        'button[aria-label*="file"]',
+        'button.drop-zone-icon-button',
+    ]:
+        try:
+            el = page.query_selector(selector)
+            if el and el.is_visible():
+                if selector.startswith('input[type="file"]'):
+                    file_input = el
+                    print(f"    ✓ Found file input: {selector}")
+                    break
+                elif el.get_attribute('inner_text') and 'file' in el.inner_text().lower():
+                    file_input = el
+                    print(f"    ✓ Found file button: {selector}")
+                    break
+        except:
+            pass
+
+    # If we found a file input directly, use it
+    if file_input and file_input.evaluate("el => el.tagName") == "INPUT":
+        print("    ✓ Using file input")
+    else:
+        # Try to click a drop-zone button that leads to file upload
+        # Common labels: "Upload files", "File upload", "Documents"
+        for label in ["Upload", "File", "Document", "PDF"]:
+            try:
+                btn = page.locator("button.drop-zone-icon-button", has_text=label).first
+                btn.wait_for(timeout=3000, state="visible")
+                btn.click()
+                print(f"    ✓ Clicked: {label}")
+                break
+            except:
+                continue
+
+    StealthUtils.random_delay(300, 600)
+
+    # Step 3: Find the file input element and set the file
+    print("  📤 Uploading file...")
+    try:
+        # Wait for file input to appear (hidden inputs are common for file uploads)
+        file_input = page.wait_for_selector(
+            'input[type="file"]',
+            timeout=5000,
+            state="attached"
+        )
+        file_input.set_input_files(file_path)
+        print(f"    ✓ File set: {file_path}")
+    except Exception as e:
+        print(f"  ❌ Could not find file input: {e}")
+        return False
+
+    # Step 4: Wait for processing to complete
+    print("  ⏳ Waiting for file to be processed...")
+    time.sleep(5)
+
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description="Upload a text source to NotebookLM")
 
@@ -208,15 +295,17 @@ def main():
 
     args = parser.parse_args()
 
-    # Read content
+    file_path = None
+    content = None
+
+    # Read content and determine upload method
     if args.file:
         file_path = Path(args.file)
         if not file_path.exists():
             print(f"❌ File not found: {args.file}")
             return 1
-        content = file_path.read_text(encoding="utf-8")
-        first_line = content.strip().splitlines()[0] if content.strip() else ""
-        default_title = first_line.lstrip("#").strip()[:80] if first_line else file_path.stem
+        # For file upload, we don't need content — just the path
+        default_title = file_path.stem
     else:
         content = args.text
         first_line = content.strip().splitlines()[0] if content.strip() else "Note"
@@ -247,10 +336,11 @@ def main():
             return 1
 
     success = upload_source(
-        content=content,
+        content=content or "",
         title=title,
         notebook_url=notebook_url,
         headless=not args.show_browser,
+        file_path=str(file_path) if file_path else None,
     )
 
     return 0 if success else 1
