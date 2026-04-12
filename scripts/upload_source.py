@@ -83,7 +83,7 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
                 return False
 
         # --- Upload flow ---
-        success = _paste_text_source(page, title, content)
+        success = _paste_text_source(page, content)
 
         if success:
             print(f"  ✅ Source '{title}' uploaded successfully!")
@@ -110,14 +110,13 @@ def upload_source(content: str, title: str, notebook_url: str, headless: bool = 
                 pass
 
 
-def _paste_text_source(page, title: str, content: str) -> bool:
+def _paste_text_source(page, content: str) -> bool:
     """
     Perform the "Copied text" upload flow in the NotebookLM UI.
     Selectors verified against live UI on 2026-04-04.
     Returns True if the source was added successfully.
     """
     # Step 1: Click "Add source" to reveal the source type buttons
-    # (present in both empty and populated notebooks; reveals drop-zone buttons)
     print("  🖱️  Clicking 'Add source'...")
     try:
         add_btn = page.wait_for_selector('button[aria-label="Add source"]', timeout=8000, state="visible")
@@ -144,37 +143,49 @@ def _paste_text_source(page, title: str, content: str) -> bool:
 
     StealthUtils.random_delay(500, 1000)
 
-    # Step 3: Enter title
-    print("  ✏️  Entering title...")
-    try:
-        title_field = page.wait_for_selector("input.title-input", timeout=5000, state="visible")
-        title_field.fill(title)
-        print(f"    ✓ Title entered")
-    except Exception:
-        print("  ⚠️  Could not find title field — proceeding without title")
-
-    # Step 4: Enter content
+    # Step 3: Enter content (keyboard.type for React controlled textarea)
     print("  ✏️  Pasting content...")
+    page.wait_for_timeout(1000)
+
     try:
-        content_area = page.wait_for_selector('textarea[aria-label="Pasted text"]', timeout=5000, state="visible")
-        content_area.fill(content)
+        textarea = page.locator('textarea[aria-label="Pasted text"]')
+        textarea.wait_for(timeout=5000, state="visible")
+        textarea.click(force=True)
+        page.keyboard.press("Control+A")
+        page.keyboard.type(content, delay=30)
         print("    ✓ Content pasted")
     except Exception as e:
-        print(f"  ❌ Could not find content textarea: {e}")
-        return False
+        print(f"    ⚠️ force click failed: {e}")
+        try:
+            page.evaluate("""
+                () => {
+                    const ta = document.querySelector('textarea[aria-label="Pasted text"]');
+                    if (ta) { ta.focus(); ta.select(); }
+                }
+            """)
+            page.keyboard.type(content, delay=30)
+            print("    ✓ Content pasted via JS focus")
+        except Exception as e2:
+            print(f"  ❌ Could not find or interact with content textarea: {e2}")
+            return False
 
     StealthUtils.random_delay(300, 600)
 
-    # Step 5: Click "Insert" (appears after content is entered)
+    # Step 5: Click "Insert"
     print("  🖱️  Clicking 'Insert'...")
     try:
+        page.wait_for_timeout(1500)
         insert_btn = page.locator("button", has_text="Insert").first
         insert_btn.wait_for(timeout=5000, state="visible")
-        insert_btn.click()
+        insert_btn.click(force=True)
         print("    ✓ Clicked 'Insert'")
     except Exception as e:
         print(f"  ❌ Could not find 'Insert' button: {e}")
-        return False
+        try:
+            page.keyboard.press("Enter")
+            print("    ✓ Pressed Enter as fallback")
+        except:
+            pass
 
     # Step 6: Wait for source to be indexed
     print("  ⏳ Waiting for source to be indexed...")
