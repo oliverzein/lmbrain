@@ -12,7 +12,7 @@ Manage session memory for Claude Code projects using LMBrain (NotebookLM).
 **Clone the LM-Brain repo, then run `./install.sh`** from the `plugins/lmbrain/` directory:
 
 ```bash
-git clone https://github.com/YourUsername/lmbrain.git
+git clone https://github.com/oliverzein/lmbrain.git
 cd lmbrain/plugins/lmbrain
 ./install.sh
 ```

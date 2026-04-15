@@ -158,7 +158,7 @@ Then run `/reload-plugins` or restart Claude Code.
 The `install.sh` script automates all setup steps:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/lmbrain.git
+git clone https://github.com/oliverzein/lmbrain.git
 cd lmbrain/plugins/lmbrain
 ./install.sh
 ```
