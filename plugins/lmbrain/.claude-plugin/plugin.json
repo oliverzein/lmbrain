@@ -1,0 +1,8 @@
+{
+  "name": "lmbrain",
+  "description": "Auto-wrap sessions to LMBrain (NotebookLM) before compaction",
+  "version": "1.0.0",
+  "author": {
+    "name": "Oliver Zein"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "lmbrain-dev",
+  "description": "Session knowledge manager - auto-saves to NotebookLM before compact",
+  "owner": {
+    "name": "Oliver Zein"
+  },
+  "plugins": [
+    {
+      "name": "lmbrain",
+      "description": "Auto-wrap sessions to LMBrain (NotebookLM) before compaction",
+      "version": "1.0.0",
+      "source": "./",
+      "author": {
+        "name": "Oliver Zein"
+      }
+    }
+  ]
+}

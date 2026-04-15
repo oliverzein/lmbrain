@@ -1,0 +1,22 @@
+# Chrome browser state (from Patchright/Playwright)
+com.google.Chrome*/
+
+# Claude Code artifacts
+.claude/
+cache/
+node-compile-cache/
+nlm_test_*/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc
+*.bak
+*.tmp
+*.log

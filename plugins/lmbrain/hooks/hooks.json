@@ -1,0 +1,17 @@
+{
+  "description": "LMBrain PreCompact hook - auto-wrap session before compaction",
+  "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PROJECT=$(basename $(pwd)); DATE=$(date +%Y-%m-%d); TMPFILE=/tmp/lmbrain-${PROJECT}-${DATE}.md; python3 ~/.claude/skills/notebooklm/scripts/run.py upload_source.py --file \"$TMPFILE\" --notebook-id lmbrain 2>&1 | tail -1 && echo '{\"systemMessage\": \"Session saved to LMBrain\"}' || echo '{\"systemMessage\": \"LMBrain wrap failed - continuing without save\"}'",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
